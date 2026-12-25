@@ -1,4 +1,4 @@
-"""Tests for the usage request without Home Assistant."""
+"""Tests for Southern Water login, meter discovery and usage."""
 
 import importlib.util
 from pathlib import Path
@@ -33,14 +33,23 @@ class Response:
         return self.payload
 
 
-class Session:
-    def __init__(self, response):
-        self.response = response
-        self.request = None
+class CookieJar:
+    def __init__(self, token):
+        self.token = token
 
-    def get(self, url, **kwargs):
-        self.request = (url, kwargs)
-        return self.response
+    def filter_cookies(self, url):
+        return {"XSRF-TOKEN": types.SimpleNamespace(value=self.token)} if self.token else {}
+
+
+class Session:
+    def __init__(self, responses, token="test%2Btoken"):
+        self.responses = iter(responses)
+        self.cookie_jar = CookieJar(token)
+        self.requests = []
+
+    def request(self, method, url, **kwargs):
+        self.requests.append((method, url, kwargs))
+        return next(self.responses)
 
 
 class TestApi(unittest.IsolatedAsyncioTestCase):
@@ -49,8 +58,11 @@ class TestApi(unittest.IsolatedAsyncioTestCase):
         package.__path__ = [str(COMPONENT)]
         aiohttp = types.ModuleType("aiohttp")
         aiohttp.ClientError = FakeClientError
+        yarl = types.ModuleType("yarl")
+        yarl.URL = str
         self.modules = patch.dict(
-            sys.modules, {"test_southern_water": package, "aiohttp": aiohttp}
+            sys.modules,
+            {"test_southern_water": package, "aiohttp": aiohttp, "yarl": yarl},
         )
         self.modules.start()
         self.addCleanup(self.modules.stop)
@@ -64,35 +76,99 @@ class TestApi(unittest.IsolatedAsyncioTestCase):
             if name == "api":
                 self.api = module
         self.config = {
+            "email": "user@example.test",
+            "password": "example-password",
             "contract_account_number": "0001",
             "contract_id": "002",
             "meter_category": "TEST",
             "meter_id": "0003",
-            "cookie": "session=example",
         }
 
-    async def test_sends_cookie_and_preserves_query_values(self):
-        session = Session(Response(200, {"result": {"items": []}}))
+    async def test_login_then_usage_sends_decoded_xsrf_and_preserves_identifiers(self):
+        class LoginSession(Session):
+            def request(self, method, url, **kwargs):
+                response = super().request(method, url, **kwargs)
+                if method == "POST":
+                    self.cookie_jar.token = "test%2Btoken"
+                return response
+
+        session = LoginSession(
+            [
+                Response(200, {"result": {"businessPartnerNumber": "123"}}),
+                Response(200, {"result": {"items": []}}),
+            ],
+            token=None,
+        )
+        await self.api.authenticate(session, self.config)
         self.assertIsNone(await self.api.fetch_history(session, self.config))
-        url, request = session.request
-        self.assertTrue(url.startswith("https://www.southernwater.co.uk/"))
-        self.assertEqual(request["headers"]["Cookie"], "session=example")
+        method, url, request = session.requests[0]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/login/customer-login"))
+        self.assertEqual(request["json"], {
+            "emailId": "user@example.test", "password": "example-password",
+        })
+        self.assertNotIn("X-XSRF-TOKEN", request["headers"])
+        method, url, request = session.requests[1]
+        self.assertEqual(method, "GET")
+        self.assertEqual(request["headers"]["X-XSRF-TOKEN"], "test+token")
         self.assertEqual(request["params"]["ContractAccountNumber"], "0001")
         self.assertEqual(request["params"]["MeterId"], "0003")
         self.assertFalse(request["allow_redirects"])
 
-    async def test_rejected_cookie_and_redirect(self):
+    async def test_discover_active_meters_across_accounts(self):
+        session = Session([
+            Response(200, {"result": {"contractAccounts": ["0001", "0002"]}}),
+            Response(200, {"result": {"contracts": [
+                {"contractId": "002", "isPropertyActive": True},
+                {"contractId": "old", "isPropertyActive": False},
+            ]}}),
+            Response(200, {"meters": [
+                {"number": "0003", "category": "TEST", "isActive": True},
+                {"number": "old-meter", "category": "TEST", "isActive": False},
+            ]}),
+            Response(200, {"result": {"contracts": [
+                {"contractId": "003", "isPropertyActive": True},
+            ]}}),
+            Response(200, {"meters": [
+                {"number": "0004", "category": "OTHER", "isActive": True},
+            ]}),
+        ])
+        meters = await self.api.discover_meters(session)
+        self.assertEqual(meters, [
+            {"contract_account_number": "0001", "contract_id": "002",
+             "meter_category": "TEST", "meter_id": "0003"},
+            {"contract_account_number": "0002", "contract_id": "003",
+             "meter_category": "OTHER", "meter_id": "0004"},
+        ])
+        self.assertEqual(session.requests[1][2]["params"], {"ContractAccountNumber": "0001"})
+        self.assertTrue(all(
+            req[2]["headers"]["X-XSRF-TOKEN"] == "test+token"
+            for req in session.requests
+        ))
+
+    async def test_missing_token_or_rejected_login_requires_authentication(self):
+        with self.assertRaises(self.api.SouthernWaterAuthError):
+            await self.api.fetch_history(Session([], token=None), self.config)
         for status in (302, 401, 403):
             with self.subTest(status=status):
                 with self.assertRaises(self.api.SouthernWaterAuthError):
-                    await self.api.fetch_history(Session(Response(status)), self.config)
+                    await self.api.authenticate(Session([Response(status)]), self.config)
 
-    async def test_other_errors_do_not_expose_request(self):
+    async def test_empty_or_invalid_discovery(self):
+        with self.assertRaises(self.api.SouthernWaterNoMetersError):
+            await self.api.discover_meters(Session([
+                Response(200, {"result": {"contractAccounts": []}}),
+            ]))
+        with self.assertRaises(self.api.SouthernWaterError):
+            await self.api.discover_meters(Session([Response(200, {"result": {}})]))
+
+    async def test_errors_do_not_expose_request_or_credentials(self):
         for response in (Response(500), Response(200, {"error": "bad"})):
             with self.subTest(status=response.status):
                 with self.assertRaises(self.api.SouthernWaterError) as caught:
-                    await self.api.fetch_history(Session(response), self.config)
+                    await self.api.fetch_history(Session([response]), self.config)
                 self.assertNotIn("account", str(caught.exception))
+                self.assertNotIn("password", str(caught.exception))
                 self.assertTrue(caught.exception.__suppress_context__)
 
 

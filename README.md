@@ -24,20 +24,16 @@ Alternatively, copy `custom_components/southern_water` into your Home Assistant
 
 ### Configure
 
-1. Sign in to Southern Water in your browser and open your usage history.
-   In your browser's developer tools, find the `view-water-usage-history`
-   network request. Note its `ContractAccountNumber`, `ContractId`,
-   `MeterCategory` and `MeterId` query values, preserving leading zeros.
-   Copy the **value** of that request's `Cookie` header (not `Cookie:`).
-2. In Home Assistant, go to **Settings → Devices & services → Add
-   integration**, select **Southern Water**, and enter those values.
+1. In Home Assistant, go to **Settings → Devices & services → Add
+   integration** and select **Southern Water**.
+2. Enter your Southern Water email and password. If your account has multiple
+   active meters, select one; add another integration for each additional meter.
 
-The cookie grants access to your account: do not share it or publish browser
-network captures. Home Assistant stores integration configuration, including
-the cookie, on disk; protect its backups and filesystem. Cookies may expire.
-If authentication is rejected, Home Assistant prompts for a fresh cookie;
-use **Configure** on the integration to update the other request values.
-The meter ID identifies an entry; add another integration for another meter.
+Home Assistant stores integration configuration, including the password, on
+disk; protect its backups and filesystem. The integration signs in
+automatically for each update and obtains its session cookie and XSRF token.
+If authentication is rejected, Home Assistant prompts for your credentials.
+Existing cookie-based entries also prompt for credentials to upgrade.
 
 ## Meter readings and reminders
 

@@ -14,9 +14,12 @@ https://www.southernwater.co.uk/gateway/EServices/1.0/api/
 
 ## Authentication and privacy
 
-The integration sends a browser session's `Cookie` header and requests JSON
-with `Accept: application/json`. The required individual cookies, session
-lifetime and any other authentication requirements have not been verified.
+The integration signs in with the account email and password, keeps the
+resulting cookies in an isolated session, and requests JSON with
+`Accept: application/json`. It reads the `XSRF-TOKEN` cookie, URL-decodes it,
+and sends its value as `X-XSRF-TOKEN` on authenticated requests. The required
+individual cookies, session lifetime and any other authentication requirements
+have not been fully verified.
 A cookie may expire and grants access to the account: treat it as a secret.
 Do not share passwords, cookies, account or meter identifiers, responses, or
 unredacted network captures.
@@ -55,21 +58,15 @@ These details come from the website's client code, not an independently
 verified login exchange. Required headers and fields, error responses, cookie
 issuance, refresh behaviour and whether login works without `uid` or the
 correlation header are unknown. Do not assume the response fields shown above
-are the complete response. The integration does not implement this login
-protocol or store the account password.
+are the complete response. The integration stores the password in the Home
+Assistant config entry and signs in again for each update.
 
-### Obtaining a session for this integration
+### Integration setup
 
-1. Sign in on the website in your own browser and open your water usage page.
-2. Open browser Developer Tools, select **Network**, and reload the usage
-   page if needed. Select the `view-water-usage-history` request.
-3. In the request headers, copy the **value** of `Cookie`, without the
-   `Cookie:` prefix. Also record the four query values described below.
-4. Enter these values in the Home Assistant integration setup. If the cookie
-   expires, sign in again and provide a fresh one through reauthentication.
-
-Never paste credentials, cookies or unredacted network captures into an issue
-or chat.
+Enter the email and password in Home Assistant. The integration discovers
+active accounts and meters and obtains the XSRF token from the login session;
+manual cookie copying is not required. Never paste credentials, cookies or
+unredacted network captures into an issue or chat.
 
 ## Usage history
 

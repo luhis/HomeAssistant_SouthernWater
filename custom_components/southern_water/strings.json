@@ -2,40 +2,42 @@
   "config": {
     "step": {
       "user": {
-        "description": "Enter the values from your Southern Water usage request and its Cookie request header. Keep the cookie private.",
+        "description": "Sign in with your Southern Water account.",
         "data": {
-          "contract_account_number": "Contract account number",
-          "contract_id": "Contract ID",
-          "meter_category": "Meter category",
-          "meter_id": "Meter ID",
-          "cookie": "Cookie header"
+          "email": "Email address",
+          "password": "Password"
+        }
+      },
+      "meter": {
+        "description": "Select the meter to add. Add another integration for another meter.",
+        "data": {
+          "meter": "Meter"
         }
       },
       "reconfigure": {
-        "description": "Enter a fresh Cookie request header. The meter ID cannot be changed; add a separate integration for another meter.",
+        "description": "Enter your Southern Water account credentials to update this meter.",
         "data": {
-          "contract_account_number": "Contract account number",
-          "contract_id": "Contract ID",
-          "meter_category": "Meter category",
-          "meter_id": "Meter ID",
-          "cookie": "Cookie header"
+          "email": "Email address",
+          "password": "Password"
         }
       },
       "reauth_confirm": {
-        "description": "Your Southern Water cookie was rejected. Enter a fresh Cookie request header.",
+        "description": "Sign in to update authentication for this meter.",
         "data": {
-          "cookie": "Cookie header"
+          "email": "Email address",
+          "password": "Password"
         }
       }
     },
     "error": {
-      "invalid_auth": "The cookie was rejected. Obtain a fresh cookie and try again.",
-      "cannot_connect": "Could not retrieve usage. Check the values and try again.",
-      "invalid_input": "All fields are required."
+      "invalid_auth": "Southern Water rejected the credentials or session.",
+      "cannot_connect": "Could not retrieve Southern Water account details or usage.",
+      "invalid_input": "All fields are required.",
+      "no_meters": "No active meters were found on this account.",
+      "meter_not_found": "The existing meter was not found on this account."
     },
     "abort": {
       "already_configured": "This meter is already configured.",
-      "unique_id_mismatch": "The meter ID does not match the existing meter.",
       "reconfigure_successful": "Southern Water settings updated.",
       "reauth_successful": "Southern Water authentication updated."
     }

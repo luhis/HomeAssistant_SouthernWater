@@ -9,8 +9,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import SouthernWaterAuthError, SouthernWaterError, fetch_history
-from .const import DOMAIN
+from .api import SouthernWaterAuthError, SouthernWaterError, authenticate, fetch_history
+from .const import CONF_EMAIL, CONF_PASSWORD, DOMAIN
 
 LOGGER = logging.getLogger(__name__)
 PLATFORMS = ["sensor"]
@@ -19,15 +19,19 @@ PLATFORMS = ["sensor"]
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up usage polling."""
 
-    session = async_create_clientsession(hass)
-
     async def async_update():
+        if CONF_EMAIL not in entry.data or CONF_PASSWORD not in entry.data:
+            raise ConfigEntryAuthFailed("Southern Water credentials required")
+        session = async_create_clientsession(hass, auto_cleanup=False)
         try:
+            await authenticate(session, entry.data)
             return await fetch_history(session, entry.data)
         except SouthernWaterAuthError as err:
-            raise ConfigEntryAuthFailed("Southern Water cookie rejected") from err
+            raise ConfigEntryAuthFailed("Southern Water authentication rejected") from err
         except SouthernWaterError as err:
             raise UpdateFailed("Could not retrieve Southern Water usage") from err
+        finally:
+            session.detach()
 
     coordinator = DataUpdateCoordinator(
         hass,
