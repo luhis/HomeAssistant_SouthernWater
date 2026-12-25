@@ -8,6 +8,9 @@ interpreted as m³, daily average as litres/day and cost as GBP/day, based on
 the supplied response. Check these against your account. The integration polls
 every 12 hours; an empty history produces unknown sensor values.
 
+See [API notes](API.md) for the usage-history contract and other observed
+account endpoints.
+
 ## Installation and setup
 
 1. Copy `custom_components/southern_water` into your Home Assistant
