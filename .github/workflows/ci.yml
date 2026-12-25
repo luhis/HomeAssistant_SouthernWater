@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+  build:
+    name: Build integration package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Validate integration
+        run: |
+          python -m compileall -q custom_components/southern_water
+          python -m json.tool custom_components/southern_water/manifest.json > /dev/null
+          python -m json.tool custom_components/southern_water/strings.json > /dev/null
+          python -m json.tool custom_components/southern_water/translations/en.json > /dev/null
+      - name: Package integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          source = Path("custom_components/southern_water")
+          output = Path("dist/southern_water.zip")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+              for path in sorted(source.rglob("*")):
+                  if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+                      archive.write(path, Path("custom_components/southern_water") / path.relative_to(source))
+          with ZipFile(output) as archive:
+              assert archive.testzip() is None
+              assert "custom_components/southern_water/manifest.json" in archive.namelist()
+          PY
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: southern-water-integration
+          path: dist/southern_water.zip
+          if-no-files-found: error
