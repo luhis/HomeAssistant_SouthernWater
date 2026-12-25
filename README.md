@@ -13,14 +13,23 @@ account endpoints.
 
 ## Installation and setup
 
-1. Copy `custom_components/southern_water` into your Home Assistant
-   `config/custom_components/` directory and restart Home Assistant.
-2. Sign in to Southern Water in your browser and open your usage history.
+### Install
+
+With HACS, add `https://github.com/luhis/HomeAssistant_SouthernWater` as a
+custom repository of type **Integration**, then find and download Southern
+Water in HACS. Restart Home Assistant.
+
+Alternatively, copy `custom_components/southern_water` into your Home Assistant
+`config/custom_components/` directory and restart Home Assistant.
+
+### Configure
+
+1. Sign in to Southern Water in your browser and open your usage history.
    In your browser's developer tools, find the `view-water-usage-history`
    network request. Note its `ContractAccountNumber`, `ContractId`,
    `MeterCategory` and `MeterId` query values, preserving leading zeros.
    Copy the **value** of that request's `Cookie` header (not `Cookie:`).
-3. In Home Assistant, go to **Settings → Devices & services → Add
+2. In Home Assistant, go to **Settings → Devices & services → Add
    integration**, select **Southern Water**, and enter those values.
 
 The cookie grants access to your account: do not share it or publish browser

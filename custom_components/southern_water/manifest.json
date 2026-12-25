@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "config_flow": true,
   "documentation": "https://github.com/luhis/HomeAssistant_SouthernWater",
+  "issue_tracker": "https://github.com/luhis/HomeAssistant_SouthernWater/issues",
+  "codeowners": ["@luhis"],
   "iot_class": "cloud_polling",
   "requirements": []
 }
