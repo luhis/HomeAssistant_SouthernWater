@@ -15,15 +15,61 @@ https://www.southernwater.co.uk/gateway/EServices/1.0/api/
 ## Authentication and privacy
 
 The integration sends a browser session's `Cookie` header and requests JSON
-with `Accept: application/json`. The login protocol, required individual
-cookies, session lifetime and any other authentication requirements have not
-been verified. A cookie may expire and grants access to the account: treat it
-as a secret. Do not share cookies, account or meter identifiers, responses, or
+with `Accept: application/json`. The required individual cookies, session
+lifetime and any other authentication requirements have not been verified.
+A cookie may expire and grants access to the account: treat it as a secret.
+Do not share passwords, cookies, account or meter identifiers, responses, or
 unredacted network captures.
 
 The website may make background requests when pages are opened, including
 notification-related requests. Opening a page should not be assumed to have
 no side effects.
+
+### Website login
+
+The website's sign-in page is
+`https://www.southernwater.co.uk/your-account/login`. It asks for an email
+address and password. Its JavaScript describes the following request; the
+path was also observed during a signed-in browser session:
+
+```http
+POST /gateway/EServices/1.0/api/login/customer-login
+Content-Type: application/json
+```
+
+The client constructs a JSON body with these fields:
+
+| Field | Website client behaviour |
+| --- | --- |
+| `emailId` | Email address entered on the login form |
+| `password` | Password entered on the login form |
+| `uid` | Google Analytics client ID, if available; may be omitted |
+
+It also generates a dashboard correlation UUID and sends it in an
+`X-Correlation-ID` header. The client reads `result.accessTokenExpiration`
+and `result.businessPartnerNumber` from the login response. It subsequently
+loads account details and uses a separate `login/set-last-login-time` POST
+with a `businessPartnerNumber` JSON field.
+
+These details come from the website's client code, not an independently
+verified login exchange. Required headers and fields, error responses, cookie
+issuance, refresh behaviour and whether login works without `uid` or the
+correlation header are unknown. Do not assume the response fields shown above
+are the complete response. The integration does not implement this login
+protocol or store the account password.
+
+### Obtaining a session for this integration
+
+1. Sign in on the website in your own browser and open your water usage page.
+2. Open browser Developer Tools, select **Network**, and reload the usage
+   page if needed. Select the `view-water-usage-history` request.
+3. In the request headers, copy the **value** of `Cookie`, without the
+   `Cookie:` prefix. Also record the four query values described below.
+4. Enter these values in the Home Assistant integration setup. If the cookie
+   expires, sign in again and provide a fresh one through reauthentication.
+
+Never paste credentials, cookies or unredacted network captures into an issue
+or chat.
 
 ## Usage history
 
