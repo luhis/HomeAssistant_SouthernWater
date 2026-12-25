@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Enter the values from your Southern Water usage request and its Cookie request header. Keep the cookie private.",
+        "data": {
+          "contract_account_number": "Contract account number",
+          "contract_id": "Contract ID",
+          "meter_category": "Meter category",
+          "meter_id": "Meter ID",
+          "cookie": "Cookie header"
+        }
+      },
+      "reconfigure": {
+        "description": "Enter a fresh Cookie request header. The meter ID cannot be changed; add a separate integration for another meter.",
+        "data": {
+          "contract_account_number": "Contract account number",
+          "contract_id": "Contract ID",
+          "meter_category": "Meter category",
+          "meter_id": "Meter ID",
+          "cookie": "Cookie header"
+        }
+      },
+      "reauth_confirm": {
+        "description": "Your Southern Water cookie was rejected. Enter a fresh Cookie request header.",
+        "data": {
+          "cookie": "Cookie header"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The cookie was rejected. Obtain a fresh cookie and try again.",
+      "cannot_connect": "Could not retrieve usage. Check the values and try again.",
+      "invalid_input": "All fields are required."
+    },
+    "abort": {
+      "already_configured": "This meter is already configured.",
+      "unique_id_mismatch": "The meter ID does not match the existing meter.",
+      "reconfigure_successful": "Southern Water settings updated.",
+      "reauth_successful": "Southern Water authentication updated."
+    }
+  }
+}
