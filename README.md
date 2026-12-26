@@ -15,9 +15,12 @@ account endpoints.
 
 ### Install
 
-With HACS, add `https://github.com/luhis/HomeAssistant_SouthernWater` as a
-custom repository of type **Integration**, then find and download Southern
-Water in HACS. Restart Home Assistant.
+In Home Assistant 2026.11 or later, a Marketplace administrator with a GitHub
+connection can use **Add from link** to add
+`https://github.com/luhis/HomeAssistant_SouthernWater` as an integration, then
+install Southern Water. In earlier versions, add the same URL in HACS as a
+custom repository of type **Integration**, then download it. Restart Home
+Assistant.
 
 Alternatively, copy `custom_components/southern_water` into your Home Assistant
 `config/custom_components/` directory and restart Home Assistant.

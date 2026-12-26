@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  marketplace:
+    name: Marketplace validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  hassfest:
+    name: Hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: home-assistant/actions/hassfest@master
+
   typecheck:
     name: Python type check
     runs-on: ubuntu-latest
