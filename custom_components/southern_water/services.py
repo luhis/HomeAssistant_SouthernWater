@@ -1,5 +1,7 @@
 """Actions for submitting Southern Water meter readings."""
 
+import logging
+
 import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, ServiceCall, callback
@@ -16,6 +18,7 @@ from .api import (
 from .const import DOMAIN
 
 SERVICE_SUBMIT_READING = "submit_meter_reading"
+LOGGER = logging.getLogger(__name__)
 
 
 def _reading(value):
@@ -50,6 +53,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
             await authenticate(session, entry.data)
             await submit_meter_reading(session, entry.data, call.data["reading"])
         except SouthernWaterSubmissionUnconfirmed as err:
+            LOGGER.warning(
+                "Southern Water meter reading submission was not confirmed: %s", err
+            )
             raise HomeAssistantError(
                 "Submission could not be confirmed. Check Southern Water before retrying."
             ) from err

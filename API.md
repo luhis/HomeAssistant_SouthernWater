@@ -148,13 +148,16 @@ An example request, with illustrative values instead of account data:
 }
 ```
 
-The supplied capture used HTTP 200 with an empty JSON object (`{}`). Other
-success and error response formats are not established. The integration's
+The supplied capture used HTTP 200 with an empty JSON object (`{}`). The
+website client also handles a JSON `result` object, optionally containing a
+boolean `isSubmitMeterReadForcefullySucceeded`. Other success and error
+response formats are not established. The integration's
 `southern_water.submit_meter_reading` action gets `lastReading` and
 `lastReadingDate` from `customer-details/contract-account-meter-details`,
-using the configured account, contract and meter. It only treats the observed
-empty object as confirmation; other responses are unconfirmed. Verify the
-account before retrying an unconfirmed submission to avoid duplicates.
+using the configured account, contract and meter. It accepts the observed
+empty object and a `result` object without indicated errors; other responses
+are unconfirmed. Verify the account before retrying an unconfirmed submission
+to avoid duplicates.
 
 Submission changes the customer's account. No live submission was made when
 implementing or testing this action.

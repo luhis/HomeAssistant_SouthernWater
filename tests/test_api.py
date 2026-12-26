@@ -225,6 +225,36 @@ class TestApi(unittest.IsolatedAsyncioTestCase):
                     await self.api.submit_meter_reading(session, self.config, 258)
                 self.assertEqual(len(session.requests), 2)
 
+    async def test_http_failure_diagnostic_omits_response_details(self):
+        session = Session([Response(200, self.previous_reading()), Response(500)])
+        with self.assertRaises(self.api.SouthernWaterSubmissionUnconfirmed) as caught:
+            await self.api.submit_meter_reading(session, self.config, 258)
+        self.assertIn("HTTP 500", str(caught.exception))
+        self.assertNotIn("0003", str(caught.exception))
+
+    async def test_website_result_envelope_is_accepted(self):
+        for result in ({}, {"isSubmitMeterReadForcefullySucceeded": True},
+                       {"isSubmitMeterReadForcefullySucceeded": False}):
+            with self.subTest(result=result):
+                session = Session([
+                    Response(200, self.previous_reading()),
+                    Response(200, {"result": result}),
+                ])
+                await self.api.submit_meter_reading(session, self.config, 258)
+
+    async def test_error_or_invalid_result_envelopes_are_unconfirmed(self):
+        for payload in (
+            {"result": None},
+            {"result": "success"},
+            {"result": {"isSubmitMeterReadForcefullySucceeded": "yes"}},
+            {"result": {}, "errors": [{"message": "rejected"}]},
+            {"result": {}, "error": "rejected"},
+        ):
+            with self.subTest(payload=payload):
+                session = Session([Response(200, self.previous_reading()), Response(200, payload)])
+                with self.assertRaises(self.api.SouthernWaterSubmissionUnconfirmed):
+                    await self.api.submit_meter_reading(session, self.config, 258)
+
 
 if __name__ == "__main__":
     unittest.main()

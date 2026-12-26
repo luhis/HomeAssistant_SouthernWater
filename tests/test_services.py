@@ -108,9 +108,12 @@ class TestServices(unittest.IsolatedAsyncioTestCase):
         self.api.submit_meter_reading.assert_not_awaited()
 
     async def test_unconfirmed_submission_requires_check_before_retry(self):
-        self.api.submit_meter_reading.side_effect = SubmissionUnconfirmed()
-        with self.assertRaisesRegex(HomeAssistantError, "Check Southern Water before retrying"):
-            await self.handler(self.call)
+        self.api.submit_meter_reading.side_effect = SubmissionUnconfirmed("HTTP 500")
+        with self.assertLogs("test_southern_water_service.services", level="WARNING") as logs:
+            with self.assertRaisesRegex(HomeAssistantError, "Check Southern Water before retrying"):
+                await self.handler(self.call)
+        self.assertIn("HTTP 500", logs.output[0])
+        self.assertNotIn("0003", logs.output[0])
         self.session.detach.assert_called_once_with()
 
     async def test_auth_failure_does_not_submit(self):

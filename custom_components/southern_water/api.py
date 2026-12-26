@@ -62,14 +62,24 @@ async def _request(
             ) as response:
                 if response.status in (301, 302, 303, 307, 308, 401, 403):
                     raise SouthernWaterAuthError("Southern Water authentication rejected")
+                if expected_status is not None and response.status >= 400:
+                    raise SouthernWaterError(
+                        f"Southern Water returned HTTP {response.status}"
+                    )
                 response.raise_for_status()
                 if expected_status is not None and response.status != expected_status:
-                    raise SouthernWaterError("Unexpected Southern Water response status")
+                    raise SouthernWaterError(
+                        f"Unexpected Southern Water HTTP status {response.status}"
+                    )
                 return await response.json()
     except SouthernWaterAuthError:
         raise
-    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+    except asyncio.TimeoutError:
+        raise SouthernWaterError("Southern Water request timed out") from None
+    except aiohttp.ClientError:
         raise SouthernWaterError("Southern Water request failed") from None
+    except ValueError:
+        raise SouthernWaterError("Southern Water returned invalid JSON") from None
 
 
 async def authenticate(session, config):
@@ -213,11 +223,22 @@ async def submit_meter_reading(session, config, new_reading):
             },
             expected_status=200,
         )
-    except SouthernWaterError:
+    except SouthernWaterError as err:
         raise SouthernWaterSubmissionUnconfirmed(
-            "Submission could not be confirmed; check Southern Water before retrying"
+            f"Submission request failed: {err}"
         ) from None
-    if not isinstance(response, dict) or response != {}:
+    if response == {}:
+        return
+    if (
+        not isinstance(response, dict)
+        or response.get("error") is not None
+        or response.get("errors") not in (None, [])
+        or not isinstance(response.get("result"), dict)
+        or not isinstance(
+            response["result"].get("isSubmitMeterReadForcefullySucceeded", False),
+            bool,
+        )
+    ):
         raise SouthernWaterSubmissionUnconfirmed(
-            "Unexpected submission response; check Southern Water before retrying"
+            "Unexpected submission response format"
         )
