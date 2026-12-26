@@ -64,7 +64,7 @@ jobs:
               assert archive.testzip() is None
               assert "custom_components/southern_water/manifest.json" in archive.namelist()
           PY
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: southern-water-integration
           path: dist/southern_water.zip
