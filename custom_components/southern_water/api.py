@@ -32,7 +32,14 @@ class SouthernWaterNoMetersError(SouthernWaterError):
     """No active meters were found."""
 
 
-async def _request(session, method, path, *, params=None, body=None, authenticated=True):
+class SouthernWaterSubmissionUnconfirmed(SouthernWaterError):
+    """The submission may have reached Southern Water but was not confirmed."""
+
+
+async def _request(
+    session, method, path, *, params=None, body=None, authenticated=True,
+    expected_status=None,
+):
     headers = {"Accept": "application/json"}
     if authenticated:
         cookies = session.cookie_jar.filter_cookies(URL(BASE_URL))
@@ -56,6 +63,8 @@ async def _request(session, method, path, *, params=None, body=None, authenticat
                 if response.status in (301, 302, 303, 307, 308, 401, 403):
                     raise SouthernWaterAuthError("Southern Water authentication rejected")
                 response.raise_for_status()
+                if expected_status is not None and response.status != expected_status:
+                    raise SouthernWaterError("Unexpected Southern Water response status")
                 return await response.json()
     except SouthernWaterAuthError:
         raise
@@ -157,3 +166,58 @@ async def fetch_history(session, config):
         return parse_history(payload)
     except (TypeError, ValueError):
         raise SouthernWaterError("Invalid Southern Water usage response") from None
+
+
+async def submit_meter_reading(session, config, new_reading):
+    """Submit a reading using the current previous reading for this meter."""
+    data = await _request(
+        session,
+        "GET",
+        "customer-details/contract-account-meter-details",
+        params={"ContractAccountNumber": config[CONF_CONTRACT_ACCOUNT]},
+    )
+    try:
+        contracts = data["result"]["contracts"]
+        matches = [
+            meter
+            for contract in contracts
+            if contract["contractId"] == config[CONF_CONTRACT_ID]
+            and contract["isPropertyActive"] is True
+            for meter in contract["meters"]
+            if meter["id"] == config[CONF_METER_ID]
+            and meter["category"] == config[CONF_METER_CATEGORY]
+        ]
+        if len(matches) != 1:
+            raise ValueError
+        previous = matches[0]["lastReading"]
+        date = matches[0]["lastReadDate"]
+        if type(previous) is not int or previous < 0:
+            raise ValueError
+        if not isinstance(date, str) or not date:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise SouthernWaterError("Current meter reading could not be determined") from None
+
+    try:
+        response = await _request(
+            session,
+            "POST",
+            "meters/submit-meter-reading",
+            body={
+                "meterId": config[CONF_METER_ID],
+                "newReading": new_reading,
+                "contractId": config[CONF_CONTRACT_ID],
+                "lastReading": previous,
+                "lastReadingDate": date,
+                "meterCategory": config[CONF_METER_CATEGORY],
+            },
+            expected_status=200,
+        )
+    except SouthernWaterError:
+        raise SouthernWaterSubmissionUnconfirmed(
+            "Submission could not be confirmed; check Southern Water before retrying"
+        ) from None
+    if not isinstance(response, dict) or response != {}:
+        raise SouthernWaterSubmissionUnconfirmed(
+            "Unexpected submission response; check Southern Water before retrying"
+        )

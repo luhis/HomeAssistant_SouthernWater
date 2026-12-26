@@ -171,6 +171,60 @@ class TestApi(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("password", str(caught.exception))
                 self.assertTrue(caught.exception.__suppress_context__)
 
+    def previous_reading(self, **overrides):
+        meter = {
+            "id": "0003",
+            "category": "TEST",
+            "lastReading": 249,
+            "lastReadDate": "2026-01-01T00:00:00.000Z",
+            **overrides,
+        }
+        return {"result": {"contracts": [
+            {"contractId": "002", "isPropertyActive": True, "meters": [meter]}
+        ]}}
+
+    async def test_submits_reading_using_fresh_previous_read_and_xsrf(self):
+        session = Session([
+            Response(200, self.previous_reading()),
+            Response(200, {}),
+        ])
+        await self.api.submit_meter_reading(session, self.config, 258)
+        method, url, request = session.requests[1]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/meters/submit-meter-reading"))
+        self.assertEqual(request["headers"]["X-XSRF-TOKEN"], "test+token")
+        self.assertEqual(request["json"], {
+            "meterId": "0003",
+            "newReading": 258,
+            "contractId": "002",
+            "lastReading": 249,
+            "lastReadingDate": "2026-01-01T00:00:00.000Z",
+            "meterCategory": "TEST",
+        })
+
+    async def test_missing_or_mismatched_previous_reading_never_submits(self):
+        for data in (
+            self.previous_reading(id="other"),
+            self.previous_reading(category="other"),
+            self.previous_reading(lastReading=None),
+            self.previous_reading(lastReadDate=""),
+        ):
+            with self.subTest(data=data):
+                session = Session([Response(200, data)])
+                with self.assertRaises(self.api.SouthernWaterError):
+                    await self.api.submit_meter_reading(session, self.config, 258)
+                self.assertEqual(len(session.requests), 1)
+
+    async def test_post_failure_and_unexpected_response_are_unconfirmed(self):
+        for response in (
+            Response(500), Response(202, {}), Response(200, {"error": "rejected"})
+        ):
+            with self.subTest(status=response.status):
+                session = Session([Response(200, self.previous_reading()), response])
+                with self.assertRaises(self.api.SouthernWaterSubmissionUnconfirmed):
+                    await self.api.submit_meter_reading(session, self.config, 258)
+                self.assertEqual(len(session.requests), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

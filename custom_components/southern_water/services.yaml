@@ -1,0 +1,14 @@
+submit_meter_reading:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: southern_water
+    reading:
+      required: true
+      selector:
+        number:
+          min: 0
+          step: 1
+          mode: box

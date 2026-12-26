@@ -125,6 +125,40 @@ authentication failures. Other HTTP, transport, timeout and invalid-response
 errors are reported as request failures. These are client behaviours, not a
 complete description of server error responses.
 
+## Submit meter reading
+
+The website's client sends an authenticated JSON request:
+
+```http
+POST /gateway/EServices/1.0/api/meters/submit-meter-reading
+Content-Type: application/json
+X-XSRF-TOKEN: <token from session>
+```
+
+An example request, with illustrative values instead of account data:
+
+```json
+{
+  "meterId": "<meter-id>",
+  "newReading": 258,
+  "contractId": "<contract-id>",
+  "lastReading": 249,
+  "lastReadingDate": "2026-01-01T00:00:00.000Z",
+  "meterCategory": "<meter-category>"
+}
+```
+
+The supplied capture used HTTP 200 with an empty JSON object (`{}`). Other
+success and error response formats are not established. The integration's
+`southern_water.submit_meter_reading` action gets `lastReading` and
+`lastReadingDate` from `customer-details/contract-account-meter-details`,
+using the configured account, contract and meter. It only treats the observed
+empty object as confirmation; other responses are unconfirmed. Verify the
+account before retrying an unconfirmed submission to avoid duplicates.
+
+Submission changes the customer's account. No live submission was made when
+implementing or testing this action.
+
 ## Other observed paths
 
 These paths were requested by the signed-in dashboard, usage, statement,
@@ -162,5 +196,4 @@ account-specific path segments; query names are shown without values.
 | `direct-debit/direct-debit-date-calculator` | `date` |
 | `direct-debit/populate-direct-debit-details` | None |
 
-No meter-reading submission, payment, account modification or document
-download contract was verified.
+No payment, account modification or document download contract was verified.

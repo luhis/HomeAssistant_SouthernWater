@@ -1,4 +1,20 @@
 {
+  "services": {
+    "submit_meter_reading": {
+      "name": "Submit meter reading",
+      "description": "Submit a meter reading to Southern Water. Check the reading before submitting.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Southern Water integration",
+          "description": "The integration for the meter to submit."
+        },
+        "reading": {
+          "name": "Meter reading",
+          "description": "The current meter reading as a whole number."
+        }
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {

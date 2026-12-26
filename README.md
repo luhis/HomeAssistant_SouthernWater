@@ -37,10 +37,18 @@ Existing cookie-based entries also prompt for credentials to upgrade.
 
 ## Meter readings and reminders
 
-The supplied endpoint only provides usage history. This integration does
-**not** submit meter readings or indicate whether one is due: no submission
-API has been provided. Submit readings through Southern Water directly. To
-create a monthly reminder in Home Assistant, add an automation such as:
+The `southern_water.submit_meter_reading` action submits a whole-number meter
+reading to Southern Water. In **Developer Tools → Actions**, select the
+Southern Water integration for the intended meter, enter the current reading,
+and verify it before submitting. Only administrators can call this action.
+The integration obtains the previous reading and date from Southern Water
+before submission. It does not indicate whether a reading is due.
+
+The submission API is unofficial. If the action reports that submission could
+not be confirmed, check your Southern Water account before retrying: the
+reading may already have been submitted. Do not retry automatically.
+
+To create a monthly reminder in Home Assistant, add an automation such as:
 
 ```yaml
 alias: Southern Water meter reading reminder
