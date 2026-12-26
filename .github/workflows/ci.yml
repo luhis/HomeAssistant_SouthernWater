@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  typecheck:
+    name: Python type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Install type-checking dependencies
+        run: python -m pip install -r requirements-typecheck.txt
+      - name: Check Python types
+        run: python -m pyright
+
   test:
     name: Test
     runs-on: ubuntu-latest
