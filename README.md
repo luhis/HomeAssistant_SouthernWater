@@ -68,3 +68,13 @@ mode: single
 
 Change the day and time to suit your schedule. This reminder is independent
 of actual submissions and must be dismissed manually.
+
+## Development
+
+The CI type check uses Python 3.13 and the pinned dependencies in
+`requirements-typecheck.txt`:
+
+```shell
+python -m pip install -r requirements-typecheck.txt
+python -m pyright
+```
