@@ -2,7 +2,7 @@
   "services": {
     "submit_meter_reading": {
       "name": "Submit meter reading",
-      "description": "Submit a meter reading to Southern Water. Check the reading before submitting.",
+      "description": "Submit a meter reading to Southern Water. Check the device's Last meter reading sensor before submitting.",
       "fields": {
         "config_entry_id": {
           "name": "Southern Water integration",
@@ -10,7 +10,7 @@
         },
         "reading": {
           "name": "Meter reading",
-          "description": "The current meter reading as a whole number."
+          "description": "The current meter reading as a whole number. Compare with the Last meter reading sensor."
         }
       }
     }

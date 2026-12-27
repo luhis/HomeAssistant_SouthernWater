@@ -178,8 +178,8 @@ async def fetch_history(session, config):
         raise SouthernWaterError("Invalid Southern Water usage response") from None
 
 
-async def submit_meter_reading(session, config, new_reading):
-    """Submit a reading using the current previous reading for this meter."""
+async def fetch_last_reading(session, config):
+    """Fetch the current register reading and date for this meter."""
     data = await _request(
         session,
         "GET",
@@ -207,6 +207,12 @@ async def submit_meter_reading(session, config, new_reading):
             raise ValueError
     except (KeyError, TypeError, ValueError):
         raise SouthernWaterError("Current meter reading could not be determined") from None
+    return {"last_reading": previous, "last_read_date": date}
+
+
+async def submit_meter_reading(session, config, new_reading):
+    """Submit a reading using the current previous reading for this meter."""
+    previous_reading = await fetch_last_reading(session, config)
 
     try:
         response = await _request(
@@ -217,8 +223,8 @@ async def submit_meter_reading(session, config, new_reading):
                 "meterId": config[CONF_METER_ID],
                 "newReading": new_reading,
                 "contractId": config[CONF_CONTRACT_ID],
-                "lastReading": previous,
-                "lastReadingDate": date,
+                "lastReading": previous_reading["last_reading"],
+                "lastReadingDate": previous_reading["last_read_date"],
                 "meterCategory": config[CONF_METER_CATEGORY],
             },
             expected_status=200,

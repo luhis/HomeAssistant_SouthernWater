@@ -11,6 +11,7 @@ SENSORS = (
     ("daily_average", "Latest period daily average", "L/day"),
     ("cost_per_day", "Latest period cost per day", "GBP/day"),
     ("days", "Latest period length", "d"),
+    ("last_reading", "Last meter reading", UnitOfVolume.CUBIC_METERS),
 )
 
 
@@ -35,6 +36,11 @@ class SouthernWaterSensor(CoordinatorEntity, SensorEntity):
         self._attr_name = name
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_native_unit_of_measurement = unit
+        self._attr_state_class = (
+            SensorStateClass.TOTAL_INCREASING
+            if key == "last_reading"
+            else SensorStateClass.MEASUREMENT
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": "Southern Water",
@@ -48,8 +54,12 @@ class SouthernWaterSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        """Return the dates the value covers."""
+        """Return the dates associated with the value."""
         data = self.coordinator.data
         if data is None:
+            return {}
+        if self._key == "last_reading":
+            return {"last_read_date": data["last_read_date"]}
+        if "start" not in data or "end" not in data:
             return {}
         return {"period_start": data["start"], "period_end": data["end"]}

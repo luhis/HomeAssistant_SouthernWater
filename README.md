@@ -45,7 +45,9 @@ reading to Southern Water. In **Developer Tools → Actions**, select the
 Southern Water integration for the intended meter, enter the current reading,
 and verify it before submitting. Only administrators can call this action.
 The integration obtains the previous reading and date from Southern Water
-before submission. It does not indicate whether a reading is due.
+before submission. Check the device's **Last meter reading** sensor and its
+`last_read_date` attribute to sanity-check the value before submitting. It does
+not indicate whether a reading is due.
 
 The submission API is unofficial. If the action reports that submission could
 not be confirmed, check your Southern Water account before retrying: the

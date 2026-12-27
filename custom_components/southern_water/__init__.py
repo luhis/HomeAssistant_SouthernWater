@@ -10,7 +10,13 @@ from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import SouthernWaterAuthError, SouthernWaterError, authenticate, fetch_history
+from .api import (
+    SouthernWaterAuthError,
+    SouthernWaterError,
+    authenticate,
+    fetch_history,
+    fetch_last_reading,
+)
 from .const import CONF_EMAIL, CONF_PASSWORD, DOMAIN
 from .services import async_setup_services
 
@@ -34,7 +40,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         session = async_create_clientsession(hass, auto_cleanup=False)
         try:
             await authenticate(session, entry.data)
-            return await fetch_history(session, entry.data)
+            history = await fetch_history(session, entry.data)
+            last_reading = await fetch_last_reading(session, entry.data)
+            return {**(history or {}), **last_reading}
         except SouthernWaterAuthError as err:
             raise ConfigEntryAuthFailed("Southern Water authentication rejected") from err
         except SouthernWaterError as err:

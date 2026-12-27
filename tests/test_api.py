@@ -202,6 +202,19 @@ class TestApi(unittest.IsolatedAsyncioTestCase):
             "meterCategory": "TEST",
         })
 
+    async def test_fetches_current_previous_reading_and_date(self):
+        session = Session([Response(200, self.previous_reading())])
+        self.assertEqual(
+            await self.api.fetch_last_reading(session, self.config),
+            {
+                "last_reading": 249,
+                "last_read_date": "2026-01-01T00:00:00.000Z",
+            },
+        )
+        self.assertTrue(session.requests[0][1].endswith(
+            "/customer-details/contract-account-meter-details"
+        ))
+
     async def test_missing_or_mismatched_previous_reading_never_submits(self):
         for data in (
             self.previous_reading(id="other"),
